@@ -1,0 +1,192 @@
+<section class="market">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Taller 09 · CRUD con HttpClient</p>
+      <h2>Mercado de abarrotes</h2>
+      <p class="intro">Consulta y administra el inventario de productos.</p>
+    </div>
+    <div class="replenish" aria-live="polite">
+      <span class="replenish-count">{{ mercado.productosPorReponer() }}</span>
+      <span>productos por reponer<br /><small>stock menor que 10</small></span>
+    </div>
+  </div>
+
+  <section class="panel controls" aria-label="Controles del listado">
+    <form class="search-form" (ngSubmit)="buscar()">
+      <label for="product-search">Buscar producto</label>
+      <div class="inline-controls">
+        <input
+          id="product-search"
+          name="terminoBusqueda"
+          type="search"
+          [(ngModel)]="terminoBusqueda"
+          placeholder="Ej. pimiento"
+        />
+        <button class="button button-primary" type="submit">Buscar</button>
+      </div>
+    </form>
+    <div class="list-actions">
+      <button class="button button-secondary" type="button" (click)="mostrarTopTres()">
+        Top 3 más caros
+      </button>
+      <button class="button button-quiet" type="button" (click)="cargarListadoCompleto()">
+        Recargar listado completo
+      </button>
+    </div>
+  </section>
+
+  <section class="panel create-panel" aria-labelledby="create-heading">
+    <div>
+      <p class="eyebrow">Nuevo inventario</p>
+      <h3 id="create-heading">Agregar producto</h3>
+    </div>
+    <form class="create-form" (ngSubmit)="crearProducto()">
+      <label>
+        Nombre
+        <input
+          name="title"
+          type="text"
+          [(ngModel)]="nuevoProducto.title"
+          placeholder="Guayaba"
+          required
+        />
+      </label>
+      <label>
+        Precio (COP)
+        <input
+          name="price"
+          type="number"
+          [(ngModel)]="nuevoProducto.price"
+          min="0"
+          step="1"
+          required
+        />
+      </label>
+      <label>
+        Stock
+        <input
+          name="stock"
+          type="number"
+          [(ngModel)]="nuevoProducto.stock"
+          min="0"
+          step="1"
+          required
+        />
+      </label>
+      <button class="button button-primary create-button" type="submit">
+        Agregar
+      </button>
+    </form>
+  </section>
+
+  @if (mensajeAccion()) {
+    <p class="notice notice-success" role="status">{{ mensajeAccion() }}</p>
+  }
+  @if (errorAccion()) {
+    <p class="notice notice-error" role="alert">{{ errorAccion() }}</p>
+  }
+
+  <section class="listing" aria-labelledby="listing-heading">
+    <div class="listing-heading">
+      <div>
+        <p class="eyebrow">Inventario</p>
+        <h3 id="listing-heading">
+          @switch (modo()) {
+            @case ('search') { Resultados de búsqueda }
+            @case ('top') { Los 3 más caros }
+            @default { Productos de abarrotes }
+          }
+        </h3>
+      </div>
+      @if (modo() === 'all' && !mercado.cargaInicial.isLoading()) {
+        <span class="result-count">{{ mercado.productos().length }} productos</span>
+      } @else if (modo() !== 'all' && !cargandoLectura()) {
+        <span class="result-count">{{ productosVisibles().length }} resultados</span>
+      }
+    </div>
+
+    @if (cargandoLectura() || (modo() === 'all' && mercado.cargaInicial.isLoading())) {
+      <div class="state-card" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Cargando productos…</span>
+      </div>
+    } @else if (errorLectura() || (modo() === 'all' && errorCargaInicial())) {
+      <div class="state-card state-error" role="alert">
+        <strong>No pudimos cargar los productos.</strong>
+        <span>{{ errorLectura() || errorCargaInicial() }}</span>
+        <button class="button button-secondary" type="button" (click)="cargarListadoCompleto()">
+          Intentar de nuevo
+        </button>
+      </div>
+    } @else if (productosVisibles().length === 0) {
+      <div class="state-card">
+        <strong>No hay productos para mostrar.</strong>
+        <span>
+          @if (modo() === 'search') {
+            No encontramos coincidencias para "{{ terminoBusqueda }}".
+          } @else {
+            Agrega un producto o vuelve a cargar el listado.
+          }
+        </span>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Precio</th>
+              <th scope="col">Stock</th>
+              <th scope="col">Actualizar stock</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (producto of productosVisibles(); track producto.id) {
+              <tr>
+                <td>
+                  <a class="product-link" [routerLink]="['/mercado', producto.id]">
+                    {{ nombreProducto(producto.title) }}
+                  </a>
+                  @if (producto.stock < 10) {
+                    <span class="low-stock">Reponer</span>
+                  }
+                </td>
+                <td>{{ producto.price | currency: 'COP':'code':'1.0-0' }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>
+                  <div class="stock-control">
+                    <input
+                      #stockInput
+                      type="number"
+                      min="0"
+                      step="1"
+                      [value]="producto.stock"
+                      [attr.aria-label]="'Nuevo stock para ' + nombreProducto(producto.title)"
+                    />
+                    <button
+                      class="button button-small button-secondary"
+                      type="button"
+                      (click)="actualizarStock(producto, stockInput.value)"
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <button
+                    class="button button-small button-danger"
+                    type="button"
+                    (click)="eliminar(producto)"
+                  >
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

@@ -1,0 +1,44 @@
+<section class="detail">
+  <a class="back-link" routerLink="/mercado">← Volver al mercado</a>
+
+  @if (cargando()) {
+    <div class="detail-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Cargando producto…
+    </div>
+  } @else if (error()) {
+    <div class="detail-card detail-error" role="alert">
+      <span class="error-icon" aria-hidden="true">!</span>
+      <div>
+        <p class="eyebrow">No se pudo encontrar el producto</p>
+        <h2>{{ error() }}</h2>
+        <p>Verifica el enlace o vuelve al listado de productos.</p>
+      </div>
+    </div>
+  } @else if (producto(); as item) {
+    <article class="detail-card">
+      <div class="product-mark" aria-hidden="true">G</div>
+      <div class="product-copy">
+        <p class="eyebrow">{{ nombreCategoria(item.category || 'groceries') }}</p>
+        <h2>{{ nombreProducto(item.title) }}</h2>
+        <div class="facts">
+          <div>
+            <span class="fact-label">Precio (COP)</span>
+            <strong>{{ item.price | currency: 'COP':'code':'1.0-0' }}</strong>
+          </div>
+          <div>
+            <span class="fact-label">Stock disponible</span>
+            <strong>{{ item.stock }} unidades</strong>
+          </div>
+        </div>
+        @if (item.stock < 10) {
+          <span class="low-stock">Reponer</span>
+        }
+      </div>
+    </article>
+  } @else {
+    <div class="detail-state">
+      <strong>No hay información disponible para este producto.</strong>
+    </div>
+  }
+</section>
